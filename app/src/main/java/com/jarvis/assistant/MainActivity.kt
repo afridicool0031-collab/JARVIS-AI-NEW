@@ -1,6 +1,6 @@
 package com.jarvis.assistant
-
 import android.app.Activity
+
 import android.os.Bundle
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -112,7 +112,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             resultText.text = "You said: $spokenText"
 
             tts.speak(
-                "You said $spokenText",
+                 "JARVIS",
                 TextToSpeech.QUEUE_FLUSH,
                 null,
                 "jarvis"
