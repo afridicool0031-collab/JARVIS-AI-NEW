@@ -1,6 +1,7 @@
-package com.jarvis.assistant
-import android.app.Activity
 
+package com.jarvis.assistant
+
+import android.app.Activity
 import android.os.Bundle
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,9 +11,10 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.Manifest
-import android.content.Context
 import android.widget.Toast
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
@@ -33,17 +35,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val title = TextView(this).apply {
-            text = "JARVIS AI ONLINE"
+            text = "JARVIS AI ONLINE 🤖"
             textSize = 28f
         }
 
         resultText = TextView(this).apply {
-            text = "Hello Sir. I am listening."
+            text = "Hello Sir. I am ready."
             textSize = 18f
         }
 
         val button = Button(this).apply {
-            text = "TALK TO JARVIS"
+            text = "🎙 TALK TO JARVIS"
             setOnClickListener {
                 startVoiceRecognition()
             }
@@ -77,8 +79,51 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             startActivityForResult(intent, speechCode)
         } catch (e: Exception) {
-            Toast.makeText(this, "Voice recognition unavailable", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Voice recognition unavailable",
+                Toast.LENGTH_LONG
+            ).show()
         }
+    }
+
+    private fun handleCommand(command: String) {
+        val reply = when {
+            command.contains("hello") || command.contains("hi") ->
+                "Hello Sir. How can I help you?"
+
+            command.contains("your name") ->
+                "I am JARVIS, your personal AI assistant."
+
+            command.contains("how are you") ->
+                "I am doing great, Sir. Thank you."
+
+            command.contains("time") ->
+                "The time is " +
+                SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+
+            command.contains("date") ->
+                "Today is " +
+                SimpleDateFormat("dd MMMM yyyy", Locale.US).format(Date())
+
+            command.contains("who created you") ->
+                "You are my creator, Sir."
+
+            command.contains("thank you") ->
+                "You are welcome, Sir."
+
+            else ->
+                "I heard you say $command. I am still learning, Sir."
+        }
+
+        resultText.text = "JARVIS: $reply"
+
+        tts.speak(
+            reply,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "jarvis"
+        )
     }
 
     override fun onRequestPermissionsResult(
@@ -86,11 +131,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        super.onRequestPermissionsResult(
+            requestCode, permissions, grantResults
+        )
 
         if (requestCode == this.requestCode &&
             grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
             startVoiceRecognition()
         }
     }
@@ -107,22 +155,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 RecognizerIntent.EXTRA_RESULTS
             )
 
-            val spokenText = matches?.firstOrNull() ?: "I did not understand"
+            val spokenText = matches?.firstOrNull()
+                ?: "I did not understand"
 
-            resultText.text = "You said: $spokenText"
+            resultText.text = "You: $spokenText"
 
-            tts.speak(
-                 "JARVIS",
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "jarvis"
-            )
+            handleCommand(spokenText.lowercase(Locale.US))
         }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.US
+            tts.speak(
+                "JARVIS online. At your service, Sir.",
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "welcome"
+            )
         }
     }
 
