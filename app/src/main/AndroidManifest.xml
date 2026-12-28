@@ -1,28 +1,46 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:【entity-android¦canonical_name=Android】="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.FLASHLIGHT" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.RECORD_AUDIO" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.INTERNET" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.CAMERA" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.FLASHLIGHT" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.CALL_PHONE" />
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.READ_CONTACTS" />
+    <!-- Beep mute panna idhu venum -->
+    <uses-permission 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <uses-feature 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.hardware.microphone" 【entity-android¦canonical_name=Android】:required="false" />
+    <uses-feature 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.hardware.camera.flash" 【entity-android¦canonical_name=Android】:required="false" />
+
+    <!-- Idhu dhaan mukkiyam ✅ -->
+    <queries>
+        <!-- Voice listen panna -->
+        <intent>
+            <action 【entity-android¦canonical_name=Android】:name="【entity-android¦canonical_name=Android】.speech.RecognitionService" />
+        </intent>
+        <!-- App open panna -->
+        <package 【entity-android¦canonical_name=Android】:name="com.whatsapp" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.android.chrome" />
+    </queries>
 
     <application
-    android:allowBackup="true"
-    android:icon="@drawable/ic_launcher"
-    android:label="JARVIS AI"
-    android:theme="@android:style/Theme.Material.NoActionBar">
-
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher"
+        android:label="JARVIS AI"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
-
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
     </application>
