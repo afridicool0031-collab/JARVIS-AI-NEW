@@ -35,12 +35,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val title = TextView(this).apply {
-            text = "JARVIS AI ONLINE 🤖"
-            textSize = 28f
+            text = "J.A.R.V.I.S 🤖"
+            textSize = 32f
         }
 
         resultText = TextView(this).apply {
-            text = "Hello Sir. I am ready."
+            text = "Good day, Sir. All systems operational."
             textSize = 18f
         }
 
@@ -81,39 +81,62 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Voice recognition unavailable",
+                "Voice recognition unavailable, Sir.",
                 Toast.LENGTH_LONG
             ).show()
         }
     }
 
     private fun handleCommand(command: String) {
+
         val reply = when {
             command.contains("hello") || command.contains("hi") ->
-                "Hello Sir. How can I help you?"
+                "Hello Sir. JARVIS is at your service. What can I do for you?"
 
             command.contains("your name") ->
-                "I am JARVIS, your personal AI assistant."
+                "I am JARVIS. Just A Rather Very Intelligent System."
 
             command.contains("how are you") ->
-                "I am doing great, Sir. Thank you."
+                "All systems are functioning perfectly, Sir. Thank you for asking."
 
             command.contains("time") ->
-                "The time is " +
-                SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+                "The current time is " +
+                SimpleDateFormat("hh:mm a", Locale.US).format(Date()) +
+                ", Sir."
 
             command.contains("date") ->
                 "Today is " +
-                SimpleDateFormat("dd MMMM yyyy", Locale.US).format(Date())
+                SimpleDateFormat("dd MMMM yyyy", Locale.US).format(Date()) +
+                ", Sir."
 
-            command.contains("who created you") ->
-                "You are my creator, Sir."
+            command.contains("who created you") ||
+            command.contains("who is your creator") ->
+                "You created me, Sir. I am proud to be your assistant."
 
             command.contains("thank you") ->
-                "You are welcome, Sir."
+                "Always a pleasure, Sir. That is what I am here for."
+
+            command.contains("open jarvis") ->
+                "JARVIS is already online, Sir."
+
+            command.contains("good morning") ->
+                "Good morning, Sir. I hope you have a productive day."
+
+            command.contains("good night") ->
+                "Good night, Sir. JARVIS will be ready when you need me."
+
+            command.contains("are you smart") ->
+                "I am continuously learning, Sir. Intelligence is a work in progress."
+
+            command.contains("what can you do") ->
+                "I can listen to your voice, answer basic questions, and assist you with simple tasks, Sir."
+
+            command.contains("stop") ||
+            command.contains("be quiet") ->
+                "Understood, Sir. Standing by."
 
             else ->
-                "I heard you say $command. I am still learning, Sir."
+                "Interesting, Sir. I heard you say $command. I do not have an answer for that yet."
         }
 
         resultText.text = "JARVIS: $reply"
@@ -167,6 +190,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.US
+
             tts.speak(
                 "JARVIS online. At your service, Sir.",
                 TextToSpeech.QUEUE_FLUSH,
