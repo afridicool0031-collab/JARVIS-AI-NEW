@@ -23,6 +23,8 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: gradle assembleDebug
 
       - name: Upload APK
