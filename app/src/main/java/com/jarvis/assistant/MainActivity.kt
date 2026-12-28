@@ -5,11 +5,14 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.hardware.camera2.CameraManager
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -25,21 +28,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val bg = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#00131A"), Color.BLACK, Color.parseColor("#002B36"))
+        )
+
         val layout = LinearLayout(this)
         layout.orientation = LinearLayout.VERTICAL
-        layout.setBackgroundColor(Color.BLACK)
-        layout.setPadding(50, 100, 50, 50)
+        layout.gravity = Gravity.CENTER_HORIZONTAL
+        layout.background = bg
+        layout.setPadding(50, 80, 50, 50)
 
         val title = TextView(this)
-        title.text = "JARVIS AI"
-        title.textSize = 40f
+        title.text = "J A R V I S"
+        title.textSize = 42f
         title.setTextColor(Color.CYAN)
+        title.gravity = Gravity.CENTER
         layout.addView(title)
+
+        val circle = TextView(this)
+        circle.text = "◉"
+        circle.textSize = 180f
+        circle.setTextColor(Color.CYAN)
+        circle.gravity = Gravity.CENTER
+        layout.addView(circle)
 
         statusText = TextView(this)
         statusText.text = "Starting..."
         statusText.textSize = 20f
         statusText.setTextColor(Color.WHITE)
+        statusText.gravity = Gravity.CENTER
         layout.addView(statusText)
 
         val button = Button(this)
@@ -48,7 +66,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         layout.addView(button)
 
         setContentView(layout)
-
         tts = TextToSpeech(this, this)
 
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -60,31 +77,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.US
             ttsReady = true
-            speak("Jarvis online. How can I help you?")
-            statusText.text = "JARVIS Online"
+            speak("Jarvis online. Vanakkam sir.")
         }
     }
 
     private fun speak(text: String) {
         statusText.text = text
-        if (ttsReady) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis")
-        }
+        if (ttsReady) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis")
     }
 
     private fun startListening() {
-        statusText.text = "Listening..."
+        statusText.text = "Listening... pesu mapla"
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val command = matches?.firstOrNull()?.lowercase() ?: ""
-                handleCommand(command)
+                handleCommand(matches?.firstOrNull()?.lowercase() ?: "")
             }
-            override fun onError(error: Int) {
-                statusText.text = "I did not hear you. Tap again."
-            }
+            override fun onError(error: Int) { statusText.text = "Puriyala, marupadiyum tap pannu" }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
@@ -93,22 +104,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onPartialResults(partialResults: Bundle?) {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
         recognizer?.startListening(intent)
     }
 
     private fun handleCommand(command: String) {
         when {
-            command.contains("hello") || command.contains("hi") -> speak("Hello sir. I am Jarvis.")
-            command.contains("time") -> speak("The time is " + java.text.SimpleDateFormat("hh:mm a", Locale.US).format(java.util.Date()))
-            command.contains("open whatsapp") -> openApp("com.whatsapp", "Opening WhatsApp")
-            command.contains("open youtube") -> openApp("com.google.android.youtube", "Opening YouTube")
-            command.contains("open chrome") -> openApp("com.android.chrome", "Opening Chrome")
-            command.isEmpty() -> speak("I did not hear you")
-            else -> speak("You said: $command")
+            command.contains("vanakkam") || command.contains("hello") || command.contains("hi") ->
+                speak("Vanakkam sir. Naan Jarvis. Enna venum?")
+            command.contains("mani") || command.contains("time") ->
+                speak("Ippo mani " + java.text.SimpleDateFormat("hh:mm a", Locale.US).format(java.util.Date()))
+            command.contains("whatsapp") -> openApp("com.whatsapp", "WhatsApp thirakuren")
+            command.contains("youtube") -> openApp("com.google.android.youtube", "YouTube thirakuren")
+            command.contains("chrome") -> openApp("com.android.chrome", "Chrome thirakuren")
+            command.contains("torch") && command.contains("off") -> setTorch(false)
+            command.contains("torch") -> setTorch(true)
+            command.isEmpty() -> speak("Puriyala sir")
+            else -> speak("Neenga sonnadhu: $command")
+        }
+    }
+
+    private fun setTorch(on: Boolean) {
+        try {
+            val manager = getSystemService(CAMERA_SERVICE) as CameraManager
+            val id = manager.cameraIdList[0]
+            manager.setTorchMode(id, on)
+            speak(if (on) "Torch on panniten" else "Torch off panniten")
+        } catch (e: Exception) {
+            speak("Torch work aagala")
         }
     }
 
@@ -117,9 +142,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (intent != null) {
             speak(message)
             startActivity(intent)
-        } else {
-            speak("That app is not installed")
-        }
+        } else speak("Andha app illa sir")
     }
 
     override fun onDestroy() {
