@@ -1,4 +1,3 @@
-
 package com.jarvis.assistant
 
 import android.app.Activity
