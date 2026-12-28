@@ -2,15 +2,23 @@ package com.jarvis.assistant
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.hardware.camera2.CameraManager
+import android.os.BatteryManager
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
-import android.widget.Button
+import android.speech.tts.UtteranceProgressListener
+import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.Manifest
-import android.widget.Toast
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,188 +27,191 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var tts: TextToSpeech
     private lateinit var resultText: TextView
-
-    private val requestCode = 100
-    private val speechCode = 200
+    private lateinit var recognizer: SpeechRecognizer
+    private var ttsReady = false
+    private var listening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         tts = TextToSpeech(this, this)
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 60, 32, 32)
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+            alpha = 0f
+            try { setBackgroundResource(R.drawable.jarvis_bg) }
+            catch (e: Exception) { setBackgroundColor(Color.BLACK) }
         }
 
         val title = TextView(this).apply {
-            text = "J.A.R.V.I.S 🤖"
-            textSize = 32f
+            text = "J.A.R.V.I.S"
+            textSize = 42f
+            setTextColor(Color.CYAN)
+            gravity = Gravity.CENTER
         }
 
         resultText = TextView(this).apply {
-            text = "Good day, Sir. All systems operational."
-            textSize = 18f
-        }
-
-        val button = Button(this).apply {
-            text = "🎙 TALK TO JARVIS"
-            setOnClickListener {
-                startVoiceRecognition()
-            }
+            text = "Initializing systems..."
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
         }
 
         layout.addView(title)
         layout.addView(resultText)
-        layout.addView(button)
-
         setContentView(layout)
-    }
+        layout.animate().alpha(1f).setDuration(1500).start()
 
-    private fun startVoiceRecognition() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                arrayOf(Manifest.permission.RECORD_AUDIO),
-                requestCode
-            )
-            return
-        }
-
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        intent.putExtra(
-            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-        )
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US)
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to JARVIS")
-
-        try {
-            startActivityForResult(intent, speechCode)
-        } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Voice recognition unavailable, Sir.",
-                Toast.LENGTH_LONG
-            ).show()
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 100)
         }
     }
 
-    private fun handleCommand(command: String) {
-
-        val reply = when {
-            command.contains("hello") || command.contains("hi") ->
-                "Hello Sir. JARVIS is at your service. What can I do for you?"
-
-            command.contains("your name") ->
-                "I am JARVIS. Just A Rather Very Intelligent System."
-
-            command.contains("how are you") ->
-                "All systems are functioning perfectly, Sir. Thank you for asking."
-
-            command.contains("time") ->
-                "The current time is " +
-                SimpleDateFormat("hh:mm a", Locale.US).format(Date()) +
-                ", Sir."
-
-            command.contains("date") ->
-                "Today is " +
-                SimpleDateFormat("dd MMMM yyyy", Locale.US).format(Date()) +
-                ", Sir."
-
-            command.contains("who created you") ||
-            command.contains("who is your creator") ->
-                "You created me, Sir. I am proud to be your assistant."
-
-            command.contains("thank you") ->
-                "Always a pleasure, Sir. That is what I am here for."
-
-            command.contains("open jarvis") ->
-                "JARVIS is already online, Sir."
-
-            command.contains("good morning") ->
-                "Good morning, Sir. I hope you have a productive day."
-
-            command.contains("good night") ->
-                "Good night, Sir. JARVIS will be ready when you need me."
-
-            command.contains("are you smart") ->
-                "I am continuously learning, Sir. Intelligence is a work in progress."
-
-            command.contains("what can you do") ->
-                "I can listen to your voice, answer basic questions, and assist you with simple tasks, Sir."
-
-            command.contains("stop") ||
-            command.contains("be quiet") ->
-                "Understood, Sir. Standing by."
-
-            else ->
-                "Interesting, Sir. I heard you say $command. I do not have an answer for that yet."
-        }
-
-        resultText.text = "JARVIS: $reply"
-
-        tts.speak(
-            reply,
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "jarvis"
-        )
+    private fun speak(text: String) {
+        resultText.text = "JARVIS: $text"
+        if (!ttsReady) return
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis")
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(
-            requestCode, permissions, grantResults
-        )
+    private fun startListening() {
+        if (listening || !ttsReady) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) return
 
-        if (requestCode == this.requestCode &&
-            grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED
-        ) {
-            startVoiceRecognition()
+        if (!::recognizer.isInitialized) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onResults(results: Bundle?) {
+                    listening = false
+                    val text = results?.getStringArrayList(
+                        SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                    if (text.isNotBlank()) {
+                        resultText.text = "You: $text"
+                        handleCommand(text.lowercase(Locale.US).trim())
+                    } else restart()
+                }
+                override fun onError(error: Int) { listening = false; restart() }
+                override fun onReadyForSpeech(p: Bundle?) {
+                    resultText.text = "Listening, Sir..."
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(v: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onPartialResults(p: Bundle?) {}
+                override fun onEvent(t: Int, p: Bundle?) {}
+            })
         }
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        }
+        listening = true
+        recognizer.startListening(intent)
     }
 
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
-        super.onActivityResult(requestCode, resultCode, data)
+    private fun restart() {
+        Handler(Looper.getMainLooper()).postDelayed({ startListening() }, 600)
+    }
 
-        if (requestCode == speechCode && resultCode == RESULT_OK) {
-            val matches = data?.getStringArrayListExtra(
-                RecognizerIntent.EXTRA_RESULTS
-            )
+    private fun openApp(pkg: String, name: String) {
+        val intent = packageManager.getLaunchIntentForPackage(pkg)
+        if (intent != null) {
+            speak("Opening $name, Sir.")
+            Handler(Looper.getMainLooper()).postDelayed({
+                startActivity(intent)
+            }, 1200)
+        } else speak("$name is not installed, Sir.")
+    }
 
-            val spokenText = matches?.firstOrNull()
-                ?: "I did not understand"
-
-            resultText.text = "You: $spokenText"
-
-            handleCommand(spokenText.lowercase(Locale.US))
+    private fun handleCommand(c: String) {
+        when {
+            c.contains("open whatsapp") -> openApp("com.whatsapp", "WhatsApp")
+            c.contains("open youtube") -> openApp("com.google.android.youtube", "YouTube")
+            c.contains("open instagram") -> openApp("com.instagram.android", "Instagram")
+            c.contains("open chrome") -> openApp("com.android.chrome", "Chrome")
+            c.contains("open camera") -> {
+                speak("Opening camera, Sir.")
+                startActivity(Intent("android.media.action.IMAGE_CAPTURE"))
+            }
+            c.contains("open settings") -> {
+                speak("Opening settings, Sir.")
+                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+            }
+            c.contains("flashlight on") || c.contains("torch on") -> {
+                try {
+                    val cm = getSystemService(CameraManager::class.java)
+                    cm.setTorchMode(cm.cameraIdList[0], true)
+                    speak("Flashlight on, Sir.")
+                } catch (e: Exception) { speak("I cannot access the flashlight, Sir.") }
+            }
+            c.contains("flashlight off") || c.contains("torch off") -> {
+                try {
+                    val cm = getSystemService(CameraManager::class.java)
+                    cm.setTorchMode(cm.cameraIdList[0], false)
+                    speak("Flashlight off, Sir.")
+                } catch (e: Exception) { speak("I cannot access the flashlight, Sir.") }
+            }
+            c.contains("battery") -> {
+                val i = registerReceiver(null,
+                    IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                speak("Battery is at $level percent, Sir.")
+            }
+            c.contains("time") -> speak("The time is " +
+                SimpleDateFormat("hh:mm a", Locale.US).format(Date()) + ", Sir.")
+            c.contains("date") || c.contains("today") -> speak("Today is " +
+                SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.US).format(Date()) + ", Sir.")
+            c.contains("hello") || c == "hi" || c.startsWith("hi ") ||
+            c.contains("hey jarvis") ->
+                speak("Hello Sir. JARVIS at your service.")
+            c.contains("your name") ->
+                speak("I am JARVIS. Just A Rather Very Intelligent System.")
+            c.contains("how are you") ->
+                speak("All systems functioning perfectly, Sir.")
+            c.contains("who created you") ->
+                speak("You created me, Sir.")
+            c.contains("joke") ->
+                speak("Why did the robot go on holiday? It needed to recharge, Sir.")
+            c.contains("thank") -> speak("Always a pleasure, Sir.")
+            c.contains("what can you do") ->
+                speak("I can open apps, check battery, control flashlight, and tell time and date, Sir.")
+            c.contains("stop") || c.contains("good night") ->
+                speak("Understood, Sir. Standing by.")
+            else -> speak("I heard $c. I am still learning that, Sir.")
         }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.US
-
-            tts.speak(
-                "JARVIS online. At your service, Sir.",
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "welcome"
-            )
+            tts.setPitch(0.8f)
+            tts.setSpeechRate(0.95f)
+            ttsReady = true
+            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { runOnUiThread { restart() } }
+                override fun onError(id: String?) { runOnUiThread { restart() } }
+            })
+            speak("JARVIS online. At your service, Sir.")
         }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED) restart()
+    }
+
     override fun onDestroy() {
-        tts.shutdown()
+        if (::recognizer.isInitialized) recognizer.destroy()
+        if (::tts.isInitialized) { tts.stop(); tts.shutdown() }
         super.onDestroy()
     }
 }
