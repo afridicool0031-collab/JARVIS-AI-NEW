@@ -95,7 +95,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (autoListen) runOnUiThread { startListening() }
                 }
             })
-            speak("Jarvis online. hello syed.")
+            speak("Jarvis online. Vanakkam sir.")
         }
     }
 
@@ -241,7 +241,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .getJSONObject(0).getString("text")
                 speak(reply.trim())
             } catch (e: Exception) {
-                speak("Sorry syed, AI connect aagala. Net check pannunga.")
+                speak("Sorry sir, AI connect aagala. Net check pannunga.")
             }
         }.start()
     }
